@@ -3,7 +3,7 @@ const MuscleGroup = require("../models/MuscleGroup");
 // ─────────────────────────────────────────────
 // @desc    Tạo nhóm cơ mới
 // @route   POST /api/musclegroups
-// @access  Public
+// @access  Private
 // ─────────────────────────────────────────────
 const createMuscleGroup = async (req, res, next) => {
   try {
@@ -81,13 +81,25 @@ const getMuscleGroupById = async (req, res, next) => {
 // ─────────────────────────────────────────────
 // @desc    Cập nhật nhóm cơ
 // @route   PUT /api/musclegroups/:id
-// @access  Public
+// @access  Private
 // ─────────────────────────────────────────────
 const updateMuscleGroup = async (req, res, next) => {
   try {
+    const { name, description } = req.body;
+    const updates = {};
+    if (name !== undefined) updates.name = name;
+    if (description !== undefined) updates.description = description;
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "No valid fields to update (allowed: name, description)",
+      });
+    }
+
     const muscleGroup = await MuscleGroup.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      updates,
       {
         new: true,           // trả về document sau khi cập nhật
         runValidators: true, // chạy lại validation từ schema
@@ -113,7 +125,7 @@ const updateMuscleGroup = async (req, res, next) => {
 // ─────────────────────────────────────────────
 // @desc    Xóa nhóm cơ
 // @route   DELETE /api/musclegroups/:id
-// @access  Public
+// @access  Private
 // ─────────────────────────────────────────────
 const deleteMuscleGroup = async (req, res, next) => {
   try {

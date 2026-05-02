@@ -1,5 +1,6 @@
 const Exercise = require("../models/Exercise");
 const WorkoutPlan = require("../models/WorkoutPlan");
+const MuscleGroup = require("../models/MuscleGroup");
 
 // ─────────────────────────────────────────────
 // HELPER: Kiểm tra exercise tồn tại VÀ user là owner
@@ -12,6 +13,14 @@ const findExerciseAndVerifyOwner = async (exerciseId, userId, res) => {
     res.status(404).json({
       success: false,
       message: "Exercise not found",
+    });
+    return null;
+  }
+
+  if (!exercise.workoutPlan || !exercise.workoutPlan.creator) {
+    res.status(404).json({
+      success: false,
+      message: "Exercise not found or associated data is missing",
     });
     return null;
   }
@@ -182,8 +191,19 @@ const getExerciseById = async (req, res, next) => {
       });
     }
 
-    // Kiểm tra ownership qua workoutPlan.creator (sau khi populate)
-    if (exercise.workoutPlan.creator._id.toString() !== req.user._id.toString()) {
+    if (!exercise.workoutPlan || !exercise.workoutPlan.creator) {
+      return res.status(404).json({
+        success: false,
+        message: "Exercise not found or workout plan is missing",
+      });
+    }
+
+    const ownerId =
+      exercise.workoutPlan.creator._id != null
+        ? exercise.workoutPlan.creator._id.toString()
+        : exercise.workoutPlan.creator.toString();
+
+    if (ownerId !== req.user._id.toString()) {
       return res.status(403).json({
         success: false,
         message: "Forbidden — you do not own this exercise",
@@ -213,9 +233,101 @@ const updateExercise = async (req, res, next) => {
     );
     if (!exercise) return; // response đã được gửi bởi helper
 
+    const { name, sets, reps, weight, muscleGroup, workoutPlan } = req.body;
+
+    const hasField =
+      name !== undefined ||
+      sets !== undefined ||
+      reps !== undefined ||
+      weight !== undefined ||
+      muscleGroup !== undefined ||
+      workoutPlan !== undefined;
+
+    if (!hasField) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "No valid fields to update (allowed: name, sets, reps, weight, muscleGroup, workoutPlan)",
+      });
+    }
+
+    const updates = {};
+
+    if (name !== undefined) {
+      if (typeof name !== "string" || name.trim() === "") {
+        return res.status(400).json({
+          success: false,
+          message: "name must be a non-empty string",
+        });
+      }
+      updates.name = name.trim();
+    }
+
+    if (sets !== undefined) {
+      const n = Number(sets);
+      if (!Number.isFinite(n) || !Number.isInteger(n) || n < 1) {
+        return res.status(400).json({
+          success: false,
+          message: "sets must be a positive integer",
+        });
+      }
+      updates.sets = n;
+    }
+
+    if (reps !== undefined) {
+      const n = Number(reps);
+      if (!Number.isFinite(n) || !Number.isInteger(n) || n < 1) {
+        return res.status(400).json({
+          success: false,
+          message: "reps must be a positive integer",
+        });
+      }
+      updates.reps = n;
+    }
+
+    if (weight !== undefined) {
+      const w = Number(weight);
+      if (!Number.isFinite(w) || w < 0) {
+        return res.status(400).json({
+          success: false,
+          message: "weight must be a non-negative number",
+        });
+      }
+      updates.weight = w;
+    }
+
+    if (muscleGroup !== undefined) {
+      const mg = await MuscleGroup.findById(muscleGroup);
+      if (!mg) {
+        return res.status(400).json({
+          success: false,
+          message: "Muscle group not found",
+        });
+      }
+      updates.muscleGroup = muscleGroup;
+    }
+
+    if (workoutPlan !== undefined) {
+      const plan = await WorkoutPlan.findById(workoutPlan);
+      if (!plan) {
+        return res.status(404).json({
+          success: false,
+          message: "Workout plan not found",
+        });
+      }
+      if (plan.creator.toString() !== req.user._id.toString()) {
+        return res.status(403).json({
+          success: false,
+          message:
+            "Forbidden — you can only assign exercises to your own workout plans",
+        });
+      }
+      updates.workoutPlan = workoutPlan;
+    }
+
     const updated = await Exercise.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      updates,
       { new: true, runValidators: true }
     )
       .populate("muscleGroup", "name description")

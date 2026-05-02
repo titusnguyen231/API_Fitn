@@ -30,9 +30,16 @@ const errorHandler = (err, req, res, next) => {
 
   // MongoDB: Trùng unique field (ví dụ email đã tồn tại)
   if (err.code === 11000) {
-    const field = Object.keys(err.keyValue)[0];
     statusCode = 400;
-    message = `Duplicate value for field: ${field}`;
+    if (err.keyValue && typeof err.keyValue === "object") {
+      const keys = Object.keys(err.keyValue);
+      message =
+        keys.length > 0
+          ? `Duplicate value for field: ${keys[0]}`
+          : "Duplicate value violates a unique constraint";
+    } else {
+      message = "Duplicate value violates a unique constraint";
+    }
   }
 
   // JWT: Token sai định dạng

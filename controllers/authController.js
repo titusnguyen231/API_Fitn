@@ -94,7 +94,7 @@ const loginUser = async (req, res, next) => {
 const getMe = async (req, res, next) => {
   try {
     // req.user đã được gắn bởi protect middleware
-    const user = await User.findById(req.user.id);
+    const user = await User.findById(req.user._id);
     res.status(200).json({
       success: true,
       data: user,
