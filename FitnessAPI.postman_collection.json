@@ -5,7 +5,7 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "base_url", "value": "http://localhost:5000/api" },
+    { "key": "base_url", "value": "http://localhost:3000/api" },
     { "key": "token", "value": "" },
     { "key": "plan_id", "value": "" },
     { "key": "exercise_id", "value": "" },
@@ -54,7 +54,7 @@
       ]
     },
     {
-      "name": "💪 Muscle Groups (Public)",
+      "name": "💪 Muscle Groups (GET public — POST/PUT/DELETE need token)",
       "item": [
         {
           "name": "5. Create Muscle Group",
@@ -62,7 +62,7 @@
           "request": {
             "method": "POST",
             "url": "{{base_url}}/musclegroups",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
             "body": { "mode": "raw", "raw": "{\n  \"name\": \"Chest\",\n  \"description\": \"Pectoralis major and minor muscles\"\n}" }
           }
         },
@@ -71,7 +71,7 @@
           "request": {
             "method": "POST",
             "url": "{{base_url}}/musclegroups",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
             "body": { "mode": "raw", "raw": "{\n  \"name\": \"Legs\",\n  \"description\": \"Quadriceps, hamstrings, and glutes\"\n}" }
           }
         },
@@ -88,7 +88,7 @@
           "request": {
             "method": "PUT",
             "url": "{{base_url}}/musclegroups/{{muscle_group_id}}",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
             "body": { "mode": "raw", "raw": "{\n  \"description\": \"Primary pushing muscle of upper body\"\n}" }
           }
         },
@@ -97,7 +97,7 @@
           "request": {
             "method": "POST",
             "url": "{{base_url}}/musclegroups",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
             "body": { "mode": "raw", "raw": "{\n  \"name\": \"Chest\"\n}" }
           }
         }
@@ -176,10 +176,7 @@
           "name": "18. Get Exercises — Page 1, limit 5, sort name",
           "request": {
             "method": "GET",
-            "url": {
-              "raw": "{{base_url}}/exercises?page=1&limit=5&sort=name",
-              "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "5" }, { "key": "sort", "value": "name" }]
-            },
+            "url": "{{base_url}}/exercises?page=1&limit=5&sort=name",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
           }
         },
@@ -187,10 +184,7 @@
           "name": "19. Get Exercises — sort by weight DESC",
           "request": {
             "method": "GET",
-            "url": {
-              "raw": "{{base_url}}/exercises?sort=-weight",
-              "query": [{ "key": "sort", "value": "-weight" }]
-            },
+            "url": "{{base_url}}/exercises?sort=-weight",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
           }
         },
