@@ -1,0 +1,233 @@
+{
+  "info": {
+    "name": "Personal Fitness API — Final",
+    "description": "Complete test collection. Run in order: Register → Login → MuscleGroup → Plan → Exercise",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" },
+    { "key": "plan_id", "value": "" },
+    { "key": "exercise_id", "value": "" },
+    { "key": "muscle_group_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "🔐 Auth",
+      "item": [
+        {
+          "name": "1. Register",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"John Doe\",\n  \"email\": \"john@example.com\",\n  \"password\": \"password123\"\n}" }
+          }
+        },
+        {
+          "name": "2. Login (auto-saves token)",
+          "event": [{ "listen": "test", "script": { "exec": ["const r = pm.response.json(); if(r.token) pm.collectionVariables.set('token', r.token);"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"john@example.com\",\n  \"password\": \"password123\"\n}" }
+          }
+        },
+        {
+          "name": "3. Get Me",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/auth/me",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "4. Login wrong password (expect 401)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"john@example.com\",\n  \"password\": \"wrongpassword\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "💪 Muscle Groups (Public)",
+      "item": [
+        {
+          "name": "5. Create Muscle Group",
+          "event": [{ "listen": "test", "script": { "exec": ["const r = pm.response.json(); if(r.data) pm.collectionVariables.set('muscle_group_id', r.data._id);"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/musclegroups",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Chest\",\n  \"description\": \"Pectoralis major and minor muscles\"\n}" }
+          }
+        },
+        {
+          "name": "6. Create another MuscleGroup",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/musclegroups",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Legs\",\n  \"description\": \"Quadriceps, hamstrings, and glutes\"\n}" }
+          }
+        },
+        {
+          "name": "7. Get All Muscle Groups",
+          "request": { "method": "GET", "url": "{{base_url}}/musclegroups" }
+        },
+        {
+          "name": "8. Get Muscle Group by ID",
+          "request": { "method": "GET", "url": "{{base_url}}/musclegroups/{{muscle_group_id}}" }
+        },
+        {
+          "name": "9. Update Muscle Group",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/musclegroups/{{muscle_group_id}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"description\": \"Primary pushing muscle of upper body\"\n}" }
+          }
+        },
+        {
+          "name": "10. Duplicate name (expect 400)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/musclegroups",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Chest\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "📋 Workout Plans (Private)",
+      "item": [
+        {
+          "name": "11. Create Plan",
+          "event": [{ "listen": "test", "script": { "exec": ["const r = pm.response.json(); if(r.data) pm.collectionVariables.set('plan_id', r.data._id);"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/plans",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Summer Shred Program\",\n  \"goal\": \"Lose 5kg and build lean muscle in 12 weeks\"\n}" }
+          }
+        },
+        {
+          "name": "12. Get All My Plans (DATA OWNERSHIP)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/plans",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "13. Get Plan by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/plans/{{plan_id}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "14. Update Plan",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/plans/{{plan_id}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Summer Shred v2\",\n  \"goal\": \"Build strength and endurance\"\n}" }
+          }
+        },
+        {
+          "name": "15. No token (expect 401)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/plans"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🏋️ Exercises (Private + Pagination)",
+      "item": [
+        {
+          "name": "16. Create Exercise",
+          "event": [{ "listen": "test", "script": { "exec": ["const r = pm.response.json(); if(r.data) pm.collectionVariables.set('exercise_id', r.data._id);"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/exercises",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Bench Press\",\n  \"sets\": 4,\n  \"reps\": 10,\n  \"weight\": 80,\n  \"muscleGroup\": \"{{muscle_group_id}}\",\n  \"workoutPlan\": \"{{plan_id}}\"\n}" }
+          }
+        },
+        {
+          "name": "17. Create more Exercises",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/exercises",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Push Up\",\n  \"sets\": 3,\n  \"reps\": 20,\n  \"weight\": 0,\n  \"muscleGroup\": \"{{muscle_group_id}}\",\n  \"workoutPlan\": \"{{plan_id}}\"\n}" }
+          }
+        },
+        {
+          "name": "18. Get Exercises — Page 1, limit 5, sort name",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/exercises?page=1&limit=5&sort=name",
+              "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "5" }, { "key": "sort", "value": "name" }]
+            },
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "19. Get Exercises — sort by weight DESC",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/exercises?sort=-weight",
+              "query": [{ "key": "sort", "value": "-weight" }]
+            },
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "20. Get Exercise by ID (full populate)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/exercises/{{exercise_id}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "21. Update Exercise",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/exercises/{{exercise_id}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"sets\": 5,\n  \"reps\": 8,\n  \"weight\": 90\n}" }
+          }
+        },
+        {
+          "name": "22. Delete Exercise",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/exercises/{{exercise_id}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "23. Delete Plan (cascade deletes exercises)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/plans/{{plan_id}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        }
+      ]
+    }
+  ]
+}
